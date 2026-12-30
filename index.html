@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Bus Tracker prototype</title>
+<meta name="claude:search" content="A clickable student prototype of a university bus tracker. Pick a stop, see the next bus and where it is, and set a reminder. Uses made-up sample times.">
+<style>
+:root{--bg:#eef2f0;--card:#fff;--ink:#14231d;--mute:#4d5f57;--green:#0b6b45;--amber:#ffc933;--red:#a4261d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,sans-serif}
+body.big{font-size:21px}
+#app{max-width:420px;margin:auto;min-height:100vh;background:var(--card);display:flex;flex-direction:column}
+header{background:var(--green);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header h1{font-size:1.2em;margin:0}header button{background:#fff;color:var(--green);border:0;border-radius:8px;padding:8px 10px;font:inherit;font-size:.85em}
+main{padding:18px;flex:1}
+.b{display:block;width:100%;min-height:54px;margin:10px 0;border:2px solid var(--green);border-radius:10px;background:var(--green);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.b.alt{background:#fff;color:var(--green)}.b:active{transform:scale(.97);filter:brightness(.85)}.b.sel{background:var(--amber);border-color:var(--ink);color:var(--ink)}
+.sign{background:var(--amber);border-radius:14px;padding:18px;text-align:center}
+.sign b{display:block;font-size:3.6em;line-height:1.1}
+.msg{border:3px solid var(--red);border-radius:12px;padding:16px}.mute{color:var(--mute)}
+table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #ccd;padding:12px 4px}
+svg{width:100%;height:auto;background:#e3ece7;border-radius:12px}
+footer{padding:10px;text-align:center;font-size:13px;color:var(--mute)}footer a{color:inherit;margin:0 8px}
+</style></head><body><div id="app"></div>
+<script>
+let stop='Main Gate', mins=5, on=false, rs='';
+const D={'Main Gate':[8,2,['8:15 am','9:00 am','1:30 pm','4:30 pm']],'Depalpur Chowk':[14,4,['8:21 am','9:06 am','1:36 pm','4:36 pm']],'City Bus Stand':[3,1,['8:10 am','8:55 am','1:25 pm','4:25 pm']]};
+const d=(s=stop)=>D[s]||D['Main Gate'];
+const b=(t,to,c='')=>`<button class="b ${c}" onclick="${to}">${t}</button>`;
+const go=s=>`location.hash='${s}'`;
+const S={
+stop:['Campus Bus',()=>`<h2>Where do you get on?</h2><p class="mute">Tap your stop.</p>${['Main Gate','Depalpur Chowk','City Bus Stand'].map(n=>b(n,`stop='${n}';${go('home')}`,'alt')).join('')}${b('Hostel Gate',`stop='Hostel Gate';${go('nobus')}`,'alt')}`],
+home:['Next bus',()=>`<p>Your stop: <strong>${stop}</strong></p>${on?`<p class="msg" role="status">🔔 <strong>Reminder is on</strong> for Bus 1 at ${rs}, ${mins} minutes before.</p>`:''}<div class="sign">Bus 1 arrives in<b>${d()[0]} min</b>at ${d()[2][0]}</div>${b('See bus on map',go('map'))}${b(on?'Reminder on: '+rs:'Remind me',go('remind'),on?'sel':'alt')}${b('All bus times',go('times'),'alt')}<p class="mute">Updated just now</p>${b('Refresh',"this.textContent='Refreshing…';setTimeout(()=>this.textContent='Updated ✓',800)",'alt')}`],
+map:['Where is the bus?',()=>`<svg viewBox="0 0 300 260" role="img" aria-label="Bus on its way to your stop"><path d="M40 225V150H170V70H250" fill="none" stroke="#0b6b45" stroke-width="8"/><g fill="#fff" stroke="#14231d" stroke-width="3"><circle cx="40" cy="225" r="9"/><circle cx="105" cy="150" r="9"/><circle cx="170" cy="70" r="9"/></g><circle cx="250" cy="70" r="12" fill="#a4261d"/><rect x="20" y="194" width="44" height="22" rx="5" fill="#ffc933"/><g font-size="14" fill="#14231d"><text x="30" y="210">Bus</text><text x="56" y="232">now</text><text x="200" y="102">Your stop</text></g></svg><h2>${d()[1]} ${d()[1]>1?'stops':'stop'} away</h2><p>About ${d()[0]} minutes to <strong>${stop}</strong>.</p>${b('Remind me',go('remind'))}${b('Back',go('home'),'alt')}`],
+remind:['Remind me',()=>`<h2>How early should we tell you?</h2>${[2,5,10].map(m=>b(m+' minutes before',`mins=${m};render()`,m==mins?'sel':'alt')).join('')}${b('Set reminder',`on=true;rs=stop;setAlarm();${go('done')}`)}${on?b('Cancel reminder for '+rs,`on=false;quiet();${go('home')}`,'alt'):''}${b('Back',go('home'),'alt')}`],
+done:['Reminder set',()=>`<div class="sign"><b>✓</b>We will tell you ${mins} minutes before the bus reaches ${stop}.</div><p class="mute">Demo: the alarm rings in 8 seconds. Keep this page open.</p>${b('Done',go('home'))}${b('Cancel reminder',`on=false;quiet();${go('home')}`,'alt')}`],
+times:['Bus times',()=>`<p>Today from <strong>${stop}</strong></p><table>${d()[2].map((t,i)=>`<tr><td>${t}</td><td>Bus ${i%2+1}</td></tr>`).join('')}</table>${b('Back',go('home'))}`],
+offline:['No internet',()=>`<div class="msg"><h2>You are offline</h2><p>We cannot see where the bus is. The last saved time was <strong>${d()[2][0]}</strong>. It may have changed.</p></div>${b('Try again',go('home'))}${b('See saved bus times',go('times'),'alt')}`],
+nobus:['No bus now',()=>`<div class="msg"><h2>No bus at ${stop} right now</h2><p>The next one is tomorrow at 7:30 am.</p></div>${b('Choose another stop',go('stop'))}`]
+};
+let timer,beep,ac;
+function quiet(){clearTimeout(timer);clearInterval(beep);document.getElementById('alarm')?.remove()}
+function setAlarm(){quiet();try{ac=ac||new AudioContext();ac.resume()}catch(e){}timer=setTimeout(ring,8000)}
+function tone(){try{const o=ac.createOscillator();o.frequency.value=880;o.connect(ac.destination);o.start();o.stop(ac.currentTime+.4)}catch(e){}navigator.vibrate?.(400)}
+function ring(){quiet();document.body.insertAdjacentHTML('beforeend',`<div id="alarm" role="alertdialog" style="position:fixed;inset:0;background:#000a;display:flex;align-items:center;padding:20px"><div class="sign" style="max-width:380px;margin:auto;width:100%"><h2>⏰ Bus reminder</h2><p>Bus 1 is about ${Math.min(mins,d(rs)[0])} minutes from ${rs}. Time to go!</p><button class="b" onclick="quiet();on=false;render()">Stop alarm</button></div></div>`);tone();beep=setInterval(tone,1000)}
+function render(){const k=location.hash.slice(1)in S?location.hash.slice(1):'stop';
+document.getElementById('app').innerHTML=`<header><h1>${S[k][0]}</h1><span>${k!='stop'?`<button onclick="${go('stop')}">Change stop</button> `:''}<button aria-label="Large text" onclick="document.body.classList.toggle('big')">A+</button></span></header><main>${S[k][1]()}</main><footer>Prototype with sample times<br><a href="#offline">Test: no internet</a></footer>`}
+addEventListener('hashchange',render);render();
+</script></body></html>
